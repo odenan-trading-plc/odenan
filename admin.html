@@ -1,0 +1,57 @@
+<!doctype html><html lang="am"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>ODENAN አስተዳደር</title>
+<style>body{font-family:system-ui,"Noto Sans Ethiopic",sans-serif;background:#f3f7fc;margin:0;color:#15243a}.w{max-width:680px;margin:auto;padding:18px}h1{color:#102b55;font-size:24px;margin:8px 0}h2{font-size:18px;color:#102b55;margin:0 0 6px}label{display:block;font-weight:700;margin:12px 0 5px}input,select{width:100%;padding:12px;border:1px solid #cfdaea;border-radius:10px;font:inherit;background:#fff;box-sizing:border-box}button{background:#1769d2;color:#fff;border:0;padding:13px 18px;border-radius:10px;font:inherit;font-weight:800;cursor:pointer;margin:10px 8px 0 0}button.g{background:#25a244}button.r{background:#dd3434;padding:7px 12px;margin:0}button.s{background:#e4ebf3;color:#102b55}.card{background:#fff;border-radius:16px;padding:18px;margin-top:16px;box-shadow:0 6px 20px rgba(16,43,85,.08)}img.pv{max-width:100%;max-height:260px;border-radius:12px;margin-top:10px}small{color:#617087}.msg{padding:12px;border-radius:10px;margin-top:12px;line-height:1.6}.ok{background:#e9f7ee;color:#1f7d3a}.er{background:#fdeaea;color:#a32020}.in{background:#eef4ff;color:#174c8b}.row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #eef2f7}.row img{width:46px;height:46px;object-fit:cover;border-radius:8px}.row span{flex:1}</style></head><body><div class="w">
+<h1>🔧 ODENAN አስተዳደር</h1><small>ይህ ገጽ ለእርስዎ ብቻ ነው። ሊንኩን ለማንም አያጋሩ፤ ያለ ቶከን አይሠራም።</small>
+
+<div class="card" id="setup"><h2>⚙️ የመጀመሪያ ቅንብር (አንድ ጊዜ)</h2>
+<label>GitHub ስም/ፎልደር (repository)</label><input id="repo" placeholder="ስምዎ/odenan">
+<label>ቶከን (GitHub Token)</label><input id="tok" type="password" placeholder="github_pat_...">
+<button id="save">ቅንብሩን አስቀምጥ</button><div id="smsg"></div></div>
+
+<div class="card"><h2>➕ አዲስ እቃ ጨምር</h2>
+<label>1. ፎቶ</label><input type="file" id="ph" accept="image/*"><img class="pv" id="pv" hidden>
+<label>2. ምድብ</label><select id="cat"><option value="light">መብራቶች</option><option value="sw">ስዊችና ሶኬት</option><option value="cable">ሽቦና ቴፕ</option><option value="out">የውጭ መብራት</option></select>
+<label>3. ስም (አማርኛ)</label><input id="am" placeholder="ቻንደሊየር 3310">
+<label>4. አጭር መግለጫ (አማርኛ)</label><input id="da" placeholder="ለሳሎን ልዩ ውበት።">
+<label>5. ስም በእንግሊዝኛ (አማራጭ)</label><input id="en">
+<label>6. መግለጫ በእንግሊዝኛ (አማራጭ)</label><input id="de">
+<button class="g" id="add">✅ ወደ ድረ ገጹ ጨምር</button><div id="amsg"></div></div>
+
+<div class="card"><h2>📋 አሁን ያሉ እቃዎች</h2><div id="list"><small>ለማየት "ዝርዝር አድስ" ይንኩ</small></div><button class="s" id="ref">🔄 ዝርዝር አድስ</button><div id="lmsg"></div></div>
+</div><script>
+const $=id=>document.getElementById(id), MARK='// ⬇⬇⬇';
+const cfg=()=>{try{return JSON.parse(localStorage.getItem('odenan_cfg')||'{}')}catch(e){return{}}};
+{const c=cfg();if(c.repo)$('repo').value=c.repo;if(c.tok)$('tok').value=c.tok}
+const say=(id,t,k)=>{$(id).innerHTML='<div class="msg '+k+'">'+t+'</div>'};
+$('save').onclick=()=>{try{localStorage.setItem('odenan_cfg',JSON.stringify({repo:$('repo').value.trim(),tok:$('tok').value.trim()}));say('smsg','✅ ተቀምጧል (በዚህ ስልክ/ኮምፒውተር ላይ ብቻ)','ok')}catch(e){say('smsg','ማስቀመጥ አልተቻለም፤ ድጋሚ ይሞክሩ','er')}};
+async function gh(path,opt={}){const c={repo:$('repo').value.trim(),tok:$('tok').value.trim()};if(!c.repo||!c.tok)throw new Error('መጀመሪያ ቅንብሩን (ስም/ፎልደር እና ቶከን) ይሙሉ');
+ const r=await fetch('https://api.github.com/repos/'+c.repo+'/contents/'+path,{...opt,headers:{'Accept':'application/vnd.github+json','Authorization':'Bearer '+c.tok,'Content-Type':'application/json'}});
+ if(!r.ok){let m='';try{m=(await r.json()).message}catch(e){}throw new Error('GitHub ስህተት '+r.status+(r.status==401?' (ቶከኑ ትክክል አይደለም)':r.status==404?' (ፎልደሩ ወይም ፋይሉ አልተገኘም)':'')+' '+m)}return r.json()}
+const b64u=s=>{const b=new TextEncoder().encode(s);let x='';b.forEach(v=>x+=String.fromCharCode(v));return btoa(x)};
+const u64=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\n/g,'')),c=>c.charCodeAt(0)));
+async function getJs(){const f=await gh('products.js?ref=main&t='+Date.now());return{sha:f.sha,text:u64(f.content)}}
+async function putJs(text,sha,msg){return gh('products.js',{method:'PUT',body:JSON.stringify({message:msg,content:b64u(text),sha,branch:'main'})})}
+let blob=null;
+$('ph').onchange=()=>{const f=$('ph').files[0];if(!f)return;const im=new Image();im.onload=()=>{const m=640,r=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*r);c.height=Math.round(im.height*r);c.getContext('2d').drawImage(im,0,0,c.width,c.height);c.toBlob(b=>{blob=b;$('pv').src=URL.createObjectURL(b);$('pv').hidden=false},'image/jpeg',.8)};im.src=URL.createObjectURL(f)};
+const toB64=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result.split(',')[1]);f.readAsDataURL(b)});
+$('add').onclick=async()=>{try{
+ if(!blob)throw new Error('መጀመሪያ ፎቶ ይምረጡ');if(!$('am').value.trim())throw new Error('የእቃውን ስም ይጻፉ');
+ $('add').disabled=true;say('amsg','⏳ እየጨመርኩ ነው… (ፎቶ እየተጫነ)','in');
+ const name='item-'+Date.now().toString(36)+'.jpg';
+ await gh(name,{method:'PUT',body:JSON.stringify({message:'add photo '+name,content:await toB64(blob),branch:'main'})});
+ say('amsg','⏳ ዝርዝሩን እያዘመንኩ ነው…','in');
+ const {sha,text}=await getJs();const i=text.indexOf(MARK);if(i<0)throw new Error('products.js ውስጥ "⬇⬇⬇" መስመር አልተገኘም');
+ const ls=text.lastIndexOf('\n',i)+1;
+ const o={cat:$('cat').value,img:name,am:$('am').value.trim(),en:$('en').value.trim()||$('am').value.trim(),da:$('da').value.trim(),de:$('de').value.trim()||$('da').value.trim()};
+ await putJs(text.slice(0,ls)+'  '+JSON.stringify(o)+',\n'+text.slice(ls),sha,'add product '+o.en);
+ say('amsg','✅ ተጨምሯል! ከ1–2 ደቂቃ በኋላ ድረ ገጹን ዳግም ሲከፍቱ ይታያል።','ok');
+ $('am').value=$('da').value=$('en').value=$('de').value='';$('ph').value='';$('pv').hidden=true;blob=null;list();
+}catch(e){say('amsg','❌ '+e.message,'er')}finally{$('add').disabled=false}};
+async function list(){try{say('lmsg','⏳…','in');const {text}=await getJs();const items=[];
+ text.split('\n').forEach(l=>{const t=l.trim();if(t.startsWith('{')){try{items.push(JSON.parse(t.replace(/,$/,'')))}catch(e){}}});
+ const L=$('list');L.innerHTML='';const repo=$('repo').value.trim();
+ items.forEach(it=>{const d=document.createElement('div');d.className='row';d.innerHTML='<img src="https://raw.githubusercontent.com/'+repo+'/main/'+it.img+'" alt=""><span></span><button class="r">ሰርዝ</button>';d.querySelector('span').textContent=it.am;
+  d.querySelector('button').onclick=async()=>{if(!confirm('"'+it.am+'" ይሰረዝ?'))return;try{const f=await getJs();const ls=f.text.split('\n').filter(l=>{const t=l.trim().replace(/,$/,'');try{return !(t.startsWith('{')&&JSON.parse(t).img===it.img)}catch(e){return true}});await putJs(ls.join('\n'),f.sha,'remove '+it.en);say('lmsg','✅ ተሰርዟል','ok');list()}catch(e){say('lmsg','❌ '+e.message,'er')}};
+  L.appendChild(d)});$('lmsg').innerHTML=items.length?'':'';if(!items.length)L.innerHTML='<small>ምንም እቃ የለም</small>';
+ }catch(e){say('lmsg','❌ '+e.message,'er')}}
+$('ref').onclick=list;
+</script></body></html>
